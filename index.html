@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>RAT CONTROL | Remote Access Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background: #f0f4f8;
+        }
+
+        /* ========== BACKGROUND VIDEO ========== */
+        .bg-video {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: -2;
+        }
+        .bg-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.85);
+            z-index: -1;
+        }
+
+        /* ========== LOGIN SCREEN ========== */
+        .login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1e3a5f, #0f172a);
+            z-index: 10000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: 0.5s;
+        }
+        .login-screen.hide { opacity: 0; visibility: hidden; z-index: -1; }
+
+        .login-card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 40px;
+            padding: 30px 25px;
+            max-width: 380px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+            animation: fadeInUp 0.6s ease;
+        }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        .login-video-container {
+            width: 100%;
+            max-width: 250px;
+            margin: 0 auto 20px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border: 2px solid #2563eb;
+        }
+        .login-video { width: 100%; height: auto; display: block; aspect-ratio: 16 / 9; object-fit: cover; }
+
+        .login-logo { width: 70px; height: 70px; background: linear-gradient(135deg, #2563eb, #1e3a5f); border-radius: 25px; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; }
+        .login-logo i { font-size: 32px; color: white; }
+        .login-card h2 { font-family: 'Orbitron', sans-serif; color: #1e3a5f; margin-bottom: 5px; font-size: 22px; }
+        .login-card p { color: #64748b; font-size: 12px; margin-bottom: 25px; }
+        .login-input { width: 100%; padding: 14px; margin: 8px 0; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 30px; font-size: 14px; outline: none; }
+        .login-input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+        .login-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, #2563eb, #1e3a5f); border: none; border-radius: 30px; color: white; font-weight: bold; font-size: 16px; cursor: pointer; margin-top: 5px; }
+        .login-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(37,99,235,0.3); }
+        .demo-info { margin-top: 15px; font-size: 10px; color: #94a3b8; }
+
+        /* ========== VIDEO INTRO ========== */
+        .video-intro {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: 0.5s;
+        }
+        .video-intro.hide { opacity: 0; visibility: hidden; z-index: -1; }
+        .video-intro video { width: 100%; height: 100%; object-fit: cover; }
+        .skip-btn {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            background: rgba(0,0,0,0.6);
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        /* ========== BOTTOM NAVIGATION (MENU PISAH) ========== */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 0 20px;
+            border-top: 1px solid #e2e8f0;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.05);
+            z-index: 100;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            color: #94a3b8;
+            cursor: pointer;
+            transition: 0.3s;
+            padding: 8px 12px;
+            border-radius: 30px;
+        }
+        .nav-item i { font-size: 22px; }
+        .nav-item span { font-size: 10px; font-weight: 500; }
+        .nav-item.active { color: #2563eb; background: #e0f2fe; }
+
+        /* ========== PAGE CONTAINER ========== */
+        .page-container {
+            padding: 20px;
+            padding-bottom: 90px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        .page {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Header Setiap Halaman */
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .page-header h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 20px;
+            color: #1e3a5f;
+        }
+        .page-header i {
+            font-size: 28px;
+            color: #2563eb;
+        }
+
+        /* Card Style */
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            border: 1px solid #e2e8f0;
+        }
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            color: #1e3a5f;
+            font-weight: 600;
+            border-left: 3px solid #2563eb;
+            padding-left: 12px;
+        }
+
+        /* Device Banner */
+        .device-banner {
+            background: linear-gradient(135deg, #eff6ff, #dbeafe);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid #bfdbfe;
+        }
+        .device-name { font-size: 20px; font-weight: bold; color: #1e3a5f; }
+        .device-specs { display: flex; gap: 15px; margin-top: 15px; flex-wrap: wrap; }
+        .spec-item { flex: 1; background: white; padding: 10px; border-radius: 12px; text-align: center; }
+        .spec-value { font-size: 16px; font-weight: bold; color: #2563eb; }
+        .spec-label { font-size: 9px; color: #64748b; }
+        .anti-uninstall { margin-top: 12px; padding: 8px; background: rgba(37,99,235,0.1); border-radius: 10px; text-align: center; font-size: 11px; }
+
+        /* Camera */
+        .camera-container { position: relative; border-radius: 16px; overflow: hidden; background: #000; margin-top: 10px; }
+        video { width: 100%; height: 280px; object-fit: cover; }
+        .camera-controls { display: flex; gap: 10px; margin-top: 10px; }
+        .switch-cam-btn { position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.6); border: none; color: white; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; }
+
+        /* Actions Grid */
+        .actions-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .action-btn {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 15px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .action-btn:hover { background: #e0f2fe; border-color: #2563eb; transform: translateY(-3px); }
+        .action-btn i { font-size: 22px; color: #2563eb; margin-bottom: 8px; display: block; }
+        .action-btn span { font-size: 10px; color: #334155; }
+
+        /* SMS List */
+        .sms-list { max-height: 400px; overflow-y: auto; }
+        .sms-item { background: #f8fafc; border-radius: 16px; padding: 15px; margin-bottom: 12px; border-left: 3px solid #2563eb; }
+        .sms-sender { font-weight: bold; color: #2563eb; font-size: 13px; }
+        .sms-time { font-size: 10px; color: #64748b; margin: 5px 0; }
+        .sms-message { font-size: 12px; color: #334155; }
+
+        /* Map */
+        .map-coord { background: #f1f5f9; padding: 12px; text-align: center; font-family: monospace; border-radius: 12px; font-size: 13px; }
+        .gmaps-link { display: block; background: linear-gradient(135deg, #2563eb, #1e3a5f); color: white; text-align: center; padding: 12px; text-decoration: none; margin-top: 10px; border-radius: 12px; }
+
+        /* Accounts */
+        .account-item { display: flex; align-items: center; gap: 12px; padding: 12px; background: #f8fafc; border-radius: 12px; margin-bottom: 10px; }
+        .account-icon { width: 45px; height: 45px; background: linear-gradient(135deg, #2563eb, #1e3a5f); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; }
+
+        /* Buttons */
+        .btn { padding: 12px; border-radius: 12px; font-weight: 600; cursor: pointer; border: none; width: 100%; font-size: 13px; }
+        .btn-primary { background: linear-gradient(135deg, #2563eb, #1e3a5f); color: white; }
+        .btn-dark { background: #e2e8f0; color: #334155; }
+
+        .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: #1e293b; border: 1px solid #2563eb; border-radius: 12px; padding: 12px 24px; color: white; z-index: 3000; display: none; font-size: 13px; }
+        .toast.show { display: block; animation: slideUp 0.3s ease; }
+        @keyframes slideUp { from { opacity: 0; transform: translateX(-50%) translateY(20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+        .lock-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #000, #1a1a2e); z-index: 10000; display: flex; justify-content: center; align-items: center; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 2000; justify-content: center; align-items: center; padding: 20px; }
+        .modal.active { display: flex; }
+        .lock-card { background: white; border-radius: 30px; padding: 30px; max-width: 350px; width: 100%; text-align: center; border: 2px solid #2563eb; }
+        .pinpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0; }
+        .pin-btn { background: #f1f5f9; border: 1px solid #e2e8f0; padding: 15px; border-radius: 12px; font-size: 20px; cursor: pointer; text-align: center; }
+        .pin-btn:hover { background: #2563eb; color: white; }
+    </style>
+</head>
+<body>
+
+<!-- BACKGROUND VIDEO -->
+<video id="bgVideo" class="bg-video" autoplay loop muted playsinline>
+    <source src="https://files.catbox.moe/3fiknf.mp4" type="video/mp4">
+</video>
+<div class="bg-overlay"></div>
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen" class="login-screen">
+    <div class="login-card">
+        <div class="login-video-container">
+            <video class="login-video" autoplay loop muted playsinline>
+                <source src="https://files.catbox.moe/avih01.mp4" type="video/mp4">
+            </video>
+        </div>
+        <div class="login-logo"><i class="fas fa-shield-alt"></i></div>
+        <h2>RAT CONTROL</h2>
+        <p>Remote Access Terminal</p>
+        <input type="text" id="loginUser" class="login-input" placeholder="Username / Email">
+        <input type="password" id="loginPass" class="login-input" placeholder="Password">
+        <button class="login-btn" onclick="doLogin()"><i class="fas fa-sign-in-alt"></i> LOGIN</button>
+        <div class="demo-info">Demo: user = <strong>admin</strong> / pass = <strong>1234</strong></div>
+    </div>
+</div>
+
+<!-- VIDEO INTRO -->
+<div id="videoIntro" class="video-intro">
+    <video id="introVideo" autoplay muted playsinline>
+        <source src="https://files.catbox.moe/qtb7wx.mp4" type="video/mp4">
+    </video>
+    <button class="skip-btn" onclick="skipVideo()">SKIP <i class="fas fa-forward"></i></button>
+</div>
+
+<!-- MAIN APP (SETELAH LOGIN) -->
+<div id="mainApp" style="display: none;">
+    <!-- BOTTOM NAVIGATION (MENU PISAH) -->
+    <div class="bottom-nav">
+        <div class="nav-item" data-page="dashboard">
+            <i class="fas fa-tachometer-alt"></i>
+            <span>Dashboard</span>
+        </div>
+        <div class="nav-item" data-page="camera">
+            <i class="fas fa-camera"></i>
+            <span>Kamera</span>
+        </div>
+        <div class="nav-item" data-page="actions">
+            <i class="fas fa-bolt"></i>
+            <span>Kontrol</span>
+        </div>
+        <div class="nav-item" data-page="sms">
+            <i class="fas fa-envelope"></i>
+            <span>SMS</span>
+        </div>
+        <div class="nav-item" data-page="location">
+            <i class="fas fa-map-marker-alt"></i>
+            <span>Lokasi</span>
+        </div>
+        <div class="nav-item" data-page="accounts">
+            <i class="fas fa-users"></i>
+            <span>Akun</span>
+        </div>
+    </div>
+
+    <div class="page-container">
+        <!-- PAGE 1: DASHBOARD -->
+        <div id="dashboardPage" class="page">
+            <div class="page-header">
+                <h2><i class="fas fa-chart-line"></i> Dashboard</h2>
+                <i class="fas fa-shield-alt"></i>
+            </div>
+            <div class="device-banner">
+                <div class="device-name">📱 Infinix 60i</div>
+                <div style="font-size: 12px; color: #475569;">Android 13 • INDONESIA</div>
+                <div class="device-specs">
+                    <div class="spec-item"><div class="spec-value" id="batteryLevel">87%</div><div class="spec-label">Baterai</div></div>
+                    <div class="spec-item"><div class="spec-value" id="networkType">WiFi</div><div class="spec-label">Jaringan</div></div>
+                    <div class="spec-item"><div class="spec-value" id="deviceStatus">Online</div><div class="spec-label">Status</div></div>
+                </div>
+                <div class="anti-uninstall"><i class="fas fa-shield-alt"></i> ANTI-UNINSTALL ACTIVE • PROTECTED</div>
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="fas fa-info-circle"></i> Informasi Perangkat</div>
+                <div><strong>Model:</strong> Infinix 60i</div>
+                <div><strong>Android Version:</strong> 13 (Tiramisu)</div>
+                <div><strong>Security Patch:</strong> 5 Maret 2025</div>
+                <div><strong>IMEI:</strong> 356789123456789</div>
+                <div><strong>Storage:</strong> 128GB (78GB tersisa)</div>
+                <div><strong>RAM:</strong> 6GB (3.2GB tersedia)</div>
+            </div>
+        </div>
+
+        <!-- PAGE 2: KAMERA -->
+        <div id="cameraPage" class="page">
+            <div class="page-header">
+                <h2><i class="fas fa-camera"></i> Kamera Remote</h2>
+                <i class="fas fa-video"></i>
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="fas fa-camera-retro"></i> Kamera Live (Belakang)</div>
+                <button class="btn btn-primary" id="startCameraBtn"><i class="fas fa-video"></i> Buka Kamera Target</button>
+                <div class="camera-container" id="cameraContainer" style="display: none;">
+                    <video id="cameraVideo" autoplay playsinline muted></video>
+                    <button class="switch-cam-btn" id="switchCameraBtn"><i class="fas fa-sync-alt"></i></button>
+                </div>
+                <div class="camera-controls" id="cameraControls" style="display: none;">
+                    <button class="btn btn-primary" id="capturePhotoBtn"><i class="fas fa-camera"></i> Screenshot</button>
+                    <button class="btn btn-dark" id="closeCameraBtn"><i class="fas fa-times"></i> Tutup Kamera</button>
+                </div>
+                <div id="photoPreview" style="margin-top: 15px; display: none;">
+                    <img id="photoResult" style="width: 100%; border-radius: 12px;">
+                    <button class="btn btn-dark" id="savePhotoBtn" style="margin-top: 10px;"><i class="fas fa-download"></i> Simpan Screenshot</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 3: KONTROL CEPAT -->
+        <div id="actionsPage" class="page">
+            <div class="page-header">
+                <h2><i class="fas fa-bolt"></i> Kontrol Cepat</h2>
+                <i class="fas fa-gamepad"></i>
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="fas fa-sliders-h"></i> Aksi Jarak Jauh</div>
+                <div class="actions-grid">
+                    <div class="action-btn" onclick="showToast('🌐 Membuka website target')"><i class="fas fa-globe"></i><span>Buka Website</span></div>
+                    <div class="action-btn" onclick="toggleFlashlight()"><i class="fas fa-lightbulb"></i><span>Senter</span></div>
+                    <div class="action-btn" onclick="vibrateDevice()"><i class="fas fa-bell"></i><span>Getar</span></div>
+                    <div class="action-btn" onclick="showToastMsg()"><i class="fas fa-comment"></i><span>Teks Layar</span></div>
+                    <div class="action-btn" onclick="speakText()"><i class="fas fa-volume-up"></i><span>Kirim Suara</span></div>
+                    <div class="action-btn" id="lockDeviceBtn"><i class="fas fa-lock"></i><span>Kunci HP</span></div>
+                    <div class="action-btn" onclick="unlockDevice()"><i class="fas fa-unlock"></i><span>Unlock HP</span></div>
+                    <div class="action-btn" onclick="makeCall()"><i class="fas fa-phone"></i><span>Panggil</span></div>
+                    <div class="action-btn" onclick="changeWallpaper()"><i class="fas fa-image"></i><span>Wallpaper</span></div>
+                    <div class="action-btn" onclick="playMusic()"><i class="fas fa-music"></i><span>Putar Musik</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 4: SMS & CHAT -->
+        <div id="smsPage" class="page">
+            <div class="page-header">
+                <h2><i class="fas fa-envelope"></i> SMS & Chat</h2>
+                <i class="fas fa-comment-dots"></i>
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="fas fa-history"></i> Riwayat Pesan (32)</div>
+                <div class="sms-list" id="smsList"></div>
+            </div>
+        </div>
+
+        <!-- PAGE 5: LOKASI -->
+        <div id="locationPage" class="page">
+            <div class="page-header">
+                <h2><i class="fas fa-map-marker-alt"></i> Pelacakan</h2>
+                <i class="fas fa-satellite-dish"></i>
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="fas fa-map"></i> Lokasi Real-time</div>
+                <div class="map-coord" id="coordDisplay">-6.730070, 110.799390</div>
+                <a href="#" class="gmaps-link" id="gmapsLink" target="_blank"><i class="fab fa-google"></i> Buka Google Maps</a>
+            </div>
+        </div>
+
+        <!-- PAGE 6: AKUN TERHUBUNG -->
+        <div id="accountsPage" class="page">
+            <div class="page-header">
+                <h2><i class="fas fa-users"></i> Akun Terhubung</h2>
+                <i class="fas fa-id-card"></i>
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="fas fa-link"></i> Daftar Akun</div>
+                <div id="accountsList"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- LOCK MODAL -->
+<div id="lockModal" class="modal">
+    <div class="lock-card">
+        <i class="fas fa-lock" style="font-size: 40px; color: #2563eb;"></i>
+        <h2>LOCK DEVICE</h2>
+        <input type="text" id="lockMessage" placeholder="Pesan layar kunci..." style="width:100%; padding:12px; margin:10px 0; border:1px solid #e2e8f0; border-radius:12px;">
+        <input type="password" id="lockPin" placeholder="PIN baru..." maxlength="6" style="width:100%; padding:12px; margin:10px 0; border:1px solid #e2e8f0; border-radius:12px;">
+        <div class="pinpad" id="pinpad">
+            <div class="pin-btn" data-num="1">1</div><div class="pin-btn" data-num="2">2</div><div class="pin-btn" data-num="3">3</div>
+            <div class="pin-btn" data-num="4">4</div><div class="pin-btn" data-num="5">5</div><div class="pin-btn" data-num="6">6</div>
+            <div class="pin-btn" data-num="7">7</div><div class="pin-btn" data-num="8">8</div><div class="pin-btn" data-num="9">9</div>
+            <div class="pin-btn" data-num="0">0</div><div class="pin-btn" id="clearPin">⌫</div>
+            <div class="pin-btn" id="submitPinLock" style="background:#2563eb; color:white;">✓ LOCK</div>
+        </div>
+        <button id="cancelLockBtn" style="margin-top:10px; background:none; border:1px solid #2563eb; padding:12px; border-radius:12px; cursor:pointer;">CANCEL</button>
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+    // ========== LOGIN ==========
+    function doLogin() {
+        const user = document.getElementById('loginUser').value;
+        const pass = document.getElementById('loginPass').value;
+        if((user === 'admin' || user === 'user') && pass === '1234') {
+            document.getElementById('loginScreen').classList.add('hide');
+            const videoIntro = document.getElementById('videoIntro');
+            videoIntro.classList.remove('hide');
+            const video = document.getElementById('introVideo');
+            video.muted = false;
+            video.play();
+            setTimeout(() => {
+                videoIntro.classList.add('hide');
+                document.getElementById('mainApp').style.display = 'block';
+                const bgVideo = document.getElementById('bgVideo');
+                bgVideo.muted = false;
+                bgVideo.play();
+                // Aktifkan page pertama
+                showPage('dashboard');
+            }, 8000);
+        } else {
+            alert("Username/Password salah!\nGunakan: admin / 1234");
+        }
+    }
+
+    function skipVideo() {
+        document.getElementById('videoIntro').classList.add('hide');
+        document.getElementById('mainApp').style.display = 'block';
+        const bgVideo = document.getElementById('bgVideo');
+        bgVideo.muted = false;
+        bgVideo.play();
+        showPage('dashboard');
+    }
+
+    // ========== PAGE NAVIGATION ==========
+    function showPage(pageId) {
+        // Sembunyikan semua page
+        document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+        document.getElementById(`${pageId}Page`).classList.add('active');
+        
+        // Update active nav
+        document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+        document.querySelector(`.nav-item[data-page="${pageId}"]`).classList.add('active');
+    }
+
+    // Event listener untuk bottom nav
+    document.querySelectorAll('.nav-item').forEach(nav => {
+        nav.addEventListener('click', () => {
+            const pageId = nav.getAttribute('data-page');
+            showPage(pageId);
+        });
+    });
+
+    // ========== KAMERA ==========
+    let cameraStream = null, currentFacing = 'environment';
+    async function startCamera() {
+        try {
+            if(cameraStream) cameraStream.getTracks().forEach(t => t.stop());
+            cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: currentFacing } } });
+            document.getElementById('cameraVideo').srcObject = cameraStream;
+            document.getElementById('cameraContainer').style.display = 'block';
+            document.getElementById('cameraControls').style.display = 'flex';
+            document.getElementById('startCameraBtn').style.display = 'none';
+            showToast("📷 Kamera target aktif");
+        } catch(e) { showToast("❌ Gagal akses kamera: " + e.message); }
+    }
+    function closeCamera() {
+        if(cameraStream) cameraStream.getTracks().forEach(t => t.stop());
+        document.getElementById('cameraContainer').style.display = 'none';
+        document.getElementById('cameraControls').style.display = 'none';
+        document.getElementById('startCameraBtn').style.display = 'flex';
+        showToast("📷 Kamera ditutup");
+    }
+    function switchCamera() {
+        currentFacing = currentFacing === 'environment' ? 'user' : 'environment';
+        if(cameraStream) { closeCamera(); setTimeout(startCamera, 500); }
+    }
+    function capturePhoto() {
+        const video = document.getElementById('cameraVideo');
+        if(!video.videoWidth) { showToast("❌ Kamera belum aktif"); return; }
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        document.getElementById('photoResult').src = canvas.toDataURL('image/jpeg');
+        document.getElementById('photoPreview').style.display = 'block';
+        closeCamera();
+        showToast("✅ Screenshot berhasil diambil!");
+    }
+    function savePhoto() {
+        const src = document.getElementById('photoResult').src;
+        if(src && src !== '#') {
+            const link = document.createElement('a');
+            link.download = `screenshot_${Date.now()}.jpg`;
+            link.href = src;
+            link.click();
+            showToast("💾 Screenshot disimpan");
+        } else { showToast("❌ Tidak ada screenshot"); }
+    }
+
+    // ========== AKSI ==========
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.innerText = msg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+    let flashlightActive = false;
+    function toggleFlashlight() { flashlightActive = !flashlightActive; showToast(flashlightActive ? "🔦 Senter menyala" : "🔦 Senter mati"); }
+    function vibrateDevice() { showToast("📳 Perangkat bergetar"); if(navigator.vibrate) navigator.vibrate(500); }
+    function showToastMsg() { const m = prompt("Pesan untuk target:"); if(m) showToast(`📢 Pesan: ${m}`); }
+    function speakText() { const m = prompt("Teks untuk disuarakan:"); if(m) { showToast(`🔊 Suara: "${m}"`); const u = new SpeechSynthesisUtterance(m); u.lang = 'id-ID'; speechSynthesis.speak(u); } }
+    function makeCall() { showToast("📞 Memanggil nomor target"); }
+    function changeWallpaper() { showToast("🖼️ Mengubah wallpaper target"); }
+    function playMusic() { showToast("🎵 Memutar musik target"); }
+
+    // ========== LOCK ==========
+    let lockPin = "", lockMsg = "", isLocked = false;
+    function showLockModal() { document.getElementById('lockModal').classList.add('active'); }
+    function closeLockModal() { document.getElementById('lockModal').classList.remove('active'); }
+    function executeLock() {
+        lockMsg = document.getElementById('lockMessage').value.trim();
+        lockPin = document.getElementById('lockPin').value.trim();
+        if(!lockMsg || lockPin.length < 4) { showToast("⚠️ Isi pesan & PIN minimal 4 digit!"); return; }
+        closeLockModal();
+        showLockScreen();
+        showToast("🔒 HP target terkunci!");
+    }
+    function showLockScreen() {
+        if(document.getElementById('lockOverlay')) return;
+        const d = document.createElement('div'); d.className = 'lock-overlay'; d.id = 'lockOverlay';
+        d.innerHTML = `<div style="text-align:center; max-width:320px;"><i class="fas fa-lock" style="font-size:70px; color:#2563eb;"></i><h2>DEVICE LOCKED</h2><div style="background:rgba(37,99,235,0.15); padding:15px; border-radius:15px; margin:20px 0;"><p style="color:#2563eb;">⚠️ ${escapeHtml(lockMsg)}</p></div><input type="password" id="unlockPin" placeholder="Masukkan PIN" style="width:100%; padding:12px; background:white; border:1px solid #2563eb; border-radius:12px;"><button id="unlockBtn" style="margin-top:15px; background:#2563eb; padding:12px; border-radius:12px; color:white; width:100%; border:none;">UNLOCK</button></div>`;
+        document.body.appendChild(d); isLocked = true;
+        document.getElementById('unlockBtn').onclick = () => { if(document.getElementById('unlockPin').value === lockPin) { d.remove(); isLocked=false; showToast("✅ HP terbuka!"); } else showToast("❌ PIN salah!"); };
+    }
+    function unlockDevice() { if(isLocked) { const p = prompt("PIN untuk buka:"); if(p===lockPin) { document.getElementById('lockOverlay')?.remove(); showToast("Terbuka"); } else showToast("PIN salah"); } else showToast("HP tidak terkunci"); }
+    function escapeHtml(s) { return s.replace(/[&<>]/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;' })[m] || m); }
+
+    // ========== DATA ==========
+    const smsData = [
+        { sender: "WhatsApp - Grub Nobar", time: "5 menit lalu", message: "tes" },
+        { sender: "WhatsApp - Kipli", time: "10 menit lalu", message: "p" },
+        { sender: "Gojek", time: "3 jam lalu", message: "Kode OTP 8554 untuk GoPay" },
+        { sender: "Facebook", time: "3 jam lalu", message: "806152 kode verifikasi FB" },
+        { sender: "WhatsApp", time: "3 jam lalu", message: "Akun WhatsApp didaftarkan di perangkat baru" },
+        { sender: "Bank BCA", time: "5 jam lalu", message: "Kode OTP: 123456 untuk transaksi" }
+    ];
+    const accountsData = [
+        { initial: "M", email: "musimpejalan@gmail.com" },
+        { initial: "A", email: "anggangganep5@gmail.com" },
+        { initial: "F", email: "fanzzstore@gmail.com" }
+    ];
+    function renderSMS() { document.getElementById('smsList').innerHTML = smsData.map(s => `<div class="sms-item"><div class="sms-sender">${s.sender}</div><div class="sms-time">${s.time}</div><div class="sms-message">${s.message}</div></div>`).join(''); }
+    function renderAccounts() { document.getElementById('accountsList').innerHTML = accountsData.map((a,i) => `<div class="account-item"><div class="account-icon">${a.initial}</div><div><b>AKUN #${i+1}</b><br><span style="font-size:12px; color:#64748b;">${a.email}</span></div></div>`).join(''); }
+
+    // ========== LOCATION & STATS ==========
+    let loc = { lat: -6.730070, lng: 110.799390 };
+    setInterval(() => { 
+        loc.lat += (Math.random()-0.5)*0.0005; 
+        loc.lng += (Math.random()-0.5)*0.0005; 
+        document.getElementById('coordDisplay').innerHTML = `${loc.lat.toFixed(6)}, ${loc.lng.toFixed(6)}`; 
+        document.getElementById('gmapsLink').href = `https://www.google.com/maps?q=${loc.lat},${loc.lng}`; 
+    }, 8000);
+    setInterval(() => { 
+        document.getElementById('batteryLevel').innerHTML = Math.floor(Math.random()*30)+60+"%"; 
+        document.getElementById('networkType').innerHTML = Math.random()>0.5?'WiFi':'5G'; 
+        document.getElementById('deviceStatus').innerHTML = Math.random()>0.2?'Online':'Offline'; 
+    }, 10000);
+
+    // ========== EVENT LISTENERS ==========
+    document.getElementById('startCameraBtn').addEventListener('click', startCamera);
+    document.getElementById('closeCameraBtn').addEventListener('click', closeCamera);
+    document.getElementById('switchCameraBtn').addEventListener('click', switchCamera);
+    document.getElementById('capturePhotoBtn').addEventListener('click', capturePhoto);
+    document.getElementById('savePhotoBtn').addEventListener('click', savePhoto);
+    document.getElementById('lockDeviceBtn').addEventListener('click', showLockModal);
+    document.getElementById('cancelLockBtn').addEventListener('click', closeLockModal);
+    document.getElementById('submitPinLock').addEventListener('click', executeLock);
+    
+    document.querySelectorAll('#pinpad .pin-btn[data-num]').forEach(b => b.onclick = () => { let p = document.getElementById('lockPin'); if(p.value.length<6) p.value += b.dataset.num; });
+    document.getElementById('clearPin').onclick = () => document.getElementById('lockPin').value = document.getElementById('lockPin').value.slice(0,-1);
+    
+    renderSMS(); renderAccounts();
+</script>
+
+</body>
+</html>
